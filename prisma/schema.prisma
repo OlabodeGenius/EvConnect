@@ -1,0 +1,127 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+enum ConnectorType {
+  CCS
+  CHADEMO
+  TYPE2
+  TESLA_NACS
+}
+
+enum ChargerSpeed {
+  LEVEL2
+  DC_FAST
+  ULTRA_FAST
+}
+
+enum ChargerStatus {
+  AVAILABLE
+  OCCUPIED
+  OUT_OF_SERVICE
+}
+
+enum ReservationStatus {
+  UPCOMING
+  COMPLETED
+  CANCELLED
+}
+
+model User {
+  id            String        @id @default(cuid())
+  email         String        @unique
+  passwordHash  String?
+  name          String
+  imageUrl      String?
+  authProvider  String        @default("email")
+  createdAt     DateTime      @default(now())
+  vehicles      Vehicle[]
+  reservations  Reservation[]
+  favorites     Favorite[]
+  reviews       Review[]
+}
+
+model Vehicle {
+  id              String   @id @default(cuid())
+  userId          String
+  model           String
+  batterySizeKwh  Float
+  currentSoc      Float
+  maxAcKw         Float
+  maxDcKw         Float
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model ChargingStation {
+  id                 String     @id @default(cuid())
+  name               String
+  address            String
+  city               String
+  latitude           Float
+  longitude          Float
+  operator           String
+  amenities          String[]
+  photos             String[]
+  reliabilityScore   Float      @default(0.9)
+  chargers           Charger[]
+  reviews            Review[]
+  favorites          Favorite[]
+  createdAt          DateTime   @default(now())
+}
+
+model Charger {
+  id               String         @id @default(cuid())
+  stationId        String
+  name             String
+  connectorType    ConnectorType
+  speed            ChargerSpeed
+  powerKw          Float
+  voltage          Int
+  currentAmp       Int
+  status           ChargerStatus  @default(AVAILABLE)
+  reservations     Reservation[]
+  station          ChargingStation @relation(fields: [stationId], references: [id], onDelete: Cascade)
+}
+
+model Reservation {
+  id              String            @id @default(cuid())
+  userId          String
+  chargerId       String
+  startTime       DateTime
+  endTime         DateTime
+  status          ReservationStatus @default(UPCOMING)
+  qrCodeDataUrl   String?
+  createdAt       DateTime          @default(now())
+  user            User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  charger         Charger           @relation(fields: [chargerId], references: [id], onDelete: Cascade)
+
+  @@index([chargerId, startTime, endTime])
+}
+
+model Favorite {
+  id           String          @id @default(cuid())
+  userId       String
+  stationId    String
+  createdAt    DateTime        @default(now())
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  station      ChargingStation @relation(fields: [stationId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, stationId])
+}
+
+model Review {
+  id           String          @id @default(cuid())
+  userId       String
+  stationId    String
+  rating       Int
+  comment      String
+  createdAt    DateTime        @default(now())
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  station      ChargingStation @relation(fields: [stationId], references: [id], onDelete: Cascade)
+}
