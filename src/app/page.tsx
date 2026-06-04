@@ -10,6 +10,7 @@ import { StationDetailPanel } from "@/components/map/station-detail-panel";
 import { FutureAvailabilitySlider } from "@/components/map/future-availability-slider";
 import { SmartRecommendationCard } from "@/components/map/smart-recommendation-card";
 import { ReservationReminders } from "@/components/notifications/reservation-reminders";
+import { useChargerRealtime } from "@/hooks/use-charger-realtime";
 import { getTopRecommendation, TimeWindow } from "@/lib/map-intelligence";
 import { Filters, StationResponse } from "@/types/domain";
 
@@ -36,6 +37,7 @@ export default function HomePage() {
   const [showHeatmap, setShowHeatmap] = useState(true);
   const [stationSource, setStationSource] = useState<"default" | "mixed" | "ocm">("default");
   const [liveRefresh, setLiveRefresh] = useState(true);
+  const { connected: realtimeConnected } = useChargerRealtime(liveRefresh);
   const [routeInfo, setRouteInfo] = useState<{
     distanceKm: number;
     durationMinutes: number;
@@ -47,6 +49,14 @@ export default function HomePage() {
     setHoveredRouteStep(null);
     setActiveRouteStep(null);
   }, [selected?.id]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const source = params.get("source");
+    if (source === "mixed" || source === "ocm" || source === "default") {
+      setStationSource(source);
+    }
+  }, []);
 
   useEffect(() => {
     if (navigator.geolocation) {
@@ -77,7 +87,7 @@ export default function HomePage() {
       const res = await fetch(`/api/stations?${query.toString()}`);
       return (await res.json()) as StationResponse[];
     },
-    refetchInterval: liveRefresh ? 45_000 : false
+    refetchInterval: liveRefresh && !realtimeConnected ? 45_000 : false
   });
 
   const recommendation = useMemo(() => getTopRecommendation(stations, 35), [stations]);
@@ -142,6 +152,11 @@ export default function HomePage() {
           {locationReady
             ? `Using your location: ${location[0].toFixed(4)}, ${location[1].toFixed(4)}`
             : "Location permission not granted yet. Showing nearby stations from fallback location."}
+          {realtimeConnected ? (
+            <span className="ml-2 text-emerald-400">· Live via Supabase Realtime</span>
+          ) : liveRefresh ? (
+            <span className="ml-2 text-emerald-300/70">· Polling every 45s</span>
+          ) : null}
         </p>
       </section>
       {recommendation ? (

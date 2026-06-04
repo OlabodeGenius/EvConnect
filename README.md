@@ -206,7 +206,7 @@ gh repo create chargereserve --public --source=. --remote=origin --push
 Or create an empty repo on GitHub, then:
 
 ```bash
-git remote add origin https://github.com/YOUR_USER/chargereserve.git
+git remote add origin https://github.com/OlabodeGenius/chargereserve.git
 git branch -M main
 git push -u origin main
 ```

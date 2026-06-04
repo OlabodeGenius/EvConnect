@@ -2,18 +2,21 @@
 
 import { useEffect, useRef } from "react";
 import L from "leaflet";
+import type { ChargeStop } from "@/lib/route-charge-stops";
 
 const ALMATY: [number, number] = [43.238949, 76.889709];
 const ASTANA: [number, number] = [51.169392, 71.449074];
 
 type Props = {
+  chargeStops?: ChargeStop[];
   onRouteComputed?: (info: { distanceKm: number; durationMinutes: number; coords: [number, number][] }) => void;
 };
 
-export function RoutePlannerMap({ onRouteComputed }: Props) {
+export function RoutePlannerMap({ chargeStops = [], onRouteComputed }: Props) {
   const rootRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<L.Map | null>(null);
   const lineRef = useRef<L.Polyline | null>(null);
+  const stopsLayerRef = useRef<L.LayerGroup | null>(null);
 
   useEffect(() => {
     const el = rootRef.current;
@@ -38,8 +41,7 @@ export function RoutePlannerMap({ onRouteComputed }: Props) {
     L.marker(ALMATY).addTo(map).bindPopup("Almaty — start");
     L.marker(ASTANA).addTo(map).bindPopup("Astana — destination");
 
-    const bounds = L.latLngBounds(ALMATY, ASTANA);
-    map.fitBounds(bounds, { padding: [40, 40] });
+    stopsLayerRef.current = L.layerGroup().addTo(map);
 
     let cancelled = false;
 
@@ -74,10 +76,30 @@ export function RoutePlannerMap({ onRouteComputed }: Props) {
     return () => {
       cancelled = true;
       lineRef.current?.remove();
+      stopsLayerRef.current?.clearLayers();
       map.remove();
       mapRef.current = null;
     };
   }, [onRouteComputed]);
+
+  useEffect(() => {
+    const layer = stopsLayerRef.current;
+    const map = mapRef.current;
+    if (!layer || !map) return;
+
+    layer.clearLayers();
+    chargeStops.forEach((stop) => {
+      L.circleMarker([stop.station.latitude, stop.station.longitude], {
+        radius: 8,
+        color: "#6ee7b7",
+        fillColor: "#34d399",
+        fillOpacity: 0.85,
+        weight: 2
+      })
+        .bindPopup(`<strong>~${stop.legKm} km</strong><br/>${stop.station.name}<br/>${stop.reason}`)
+        .addTo(layer);
+    });
+  }, [chargeStops]);
 
   return <div ref={rootRef} className="h-[min(52vh,420px)] w-full overflow-hidden rounded-2xl border border-emerald-500/15 shadow-inner" />;
 }
