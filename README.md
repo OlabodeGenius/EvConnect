@@ -193,23 +193,14 @@ Visit [http://localhost:3000](http://localhost:3000)
 | Reminders | Explore banner | 30‑minute browser notification demo via `/api/reservations` GET |
 | i18n | Header | EN / RU toggle (client dictionaries) |
 
-## Push to GitHub (@OlabodeGenius)
+## Repository
 
-1. Create an empty repo at https://github.com/new named **chargereserve** (no README/license).
-
-2. From the project folder:
+**GitHub:** [OlabodeGenius/EvConnect](https://github.com/OlabodeGenius/EvConnect)
 
 ```bash
 cd chargereserve
-git remote add origin https://github.com/OlabodeGenius/chargereserve.git
+git remote add origin https://github.com/OlabodeGenius/EvConnect.git
 git push -u origin main
-```
-
-Or with GitHub CLI:
-
-```bash
-gh auth login
-gh repo create OlabodeGenius/chargereserve --public --source=. --remote=origin --push
 ```
 
 ### Supabase Realtime (optional)
